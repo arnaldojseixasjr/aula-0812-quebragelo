@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desafio MCP: Qual MCP Resolve?</title>
+<style>
+  :root{
+    --bg:#F8FAFC;
+    --card:#FFFFFF;
+    --border:#E2E8F0;
+    --primary:#2563EB;
+    --primary-dark:#4F46E5;
+    --primary-soft:#EFF6FF;
+    --green:#16A34A;
+    --green-bg:#F0FDF4;
+    --green-border:#BBF7D0;
+    --red:#DC2626;
+    --red-bg:#FEF2F2;
+    --red-border:#FECACA;
+    --amber:#D97706;
+    --amber-bg:#FFFBEB;
+    --amber-border:#FDE68A;
+    --text:#0F172A;
+    --muted:#64748B;
+    --muted-2:#94A3B8;
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.06);
+    --shadow-lg:0 4px 6px rgba(15,23,42,.04),0 12px 28px rgba(15,23,42,.10);
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  /* ===== Header fixo com barra de progresso ===== */
+  .site-header{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:rgba(248,250,252,.88);
+    backdrop-filter:saturate(180%) blur(10px);
+    -webkit-backdrop-filter:saturate(180%) blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .header-inner{
+    max-width:880px;
+    margin:0 auto;
+    padding:14px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:700;
+    font-size:clamp(.85rem,2.6vw,1rem);
+    color:var(--text);
+    letter-spacing:-.01em;
+  }
+  .brand-badge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:30px;height:30px;
+    border-radius:8px;
+    background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    color:#fff;font-weight:800;font-size:.8rem;
+    box-shadow:0 2px 8px rgba(37,99,235,.35);
+  }
+  .progress-wrap{
+    display:flex;align-items:center;gap:12px;flex:1;min-width:200px;
+    justify-content:flex-end;
+  }
+  .progress-track{
+    flex:1;max-width:240px;
+    height:8px;border-radius:999px;
+    background:#E2E8F0;overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;width:0%;
+    border-radius:999px;
+    background:linear-gradient(90deg,var(--primary),var(--primary-dark));
+    transition:width .35s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-label{
+    font-size:.8rem;font-weight:600;color:var(--muted);
+    white-space:nowrap;
+  }
+  .progress-label strong{color:var(--primary-dark)}
+
+  /* ===== Layout principal ===== */
+  main{max-width:880px;margin:0 auto;padding:28px 20px 64px;}
+  .intro{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:clamp(20px,4vw,32px);
+    margin-bottom:28px;
+  }
+  .intro h1{
+    margin:.1em 0 .35em;
+    font-size:clamp(1.5rem,5vw,2.05rem);
+    line-height:1.15;
+    letter-spacing:-.02em;
+    background:linear-gradient(120deg,#1E293B 0%,var(--primary-dark) 110%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .intro .subtitle{
+    margin:0 0 18px;
+    color:var(--muted);
+    font-size:clamp(.92rem,2.6vw,1.02rem);
+    max-width:60ch;
+  }
+  .context-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 11px;border-radius:999px;
+    background:var(--primary-soft);
+    border:1px solid #DBEAFE;
+    color:var(--primary-dark);
+    font-size:.78rem;font-weight:600;
+  }
+  .chip.alt{background:#F5F3FF;border-color:#E9D5FF;color:#6D28D9}
+  .chip.alt2{background:#ECFEFF;border-color:#CFFAFE;color:#0E7490}
+  .rules{
+    margin-top:20px;padding:14px 16px;
+    background:#F8FAFC;border:1px dashed var(--border);
+    border-radius:10px;
+    font-size:.85rem;color:var(--muted);
+  }
+  .rules strong{color:var(--text)}
+
+  /* ===== Card de questão ===== */
+  .question{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:clamp(18px,4vw,26px);
+    margin-bottom:20px;
+    scroll-margin-top:90px;
+  }
+  .q-header{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
+  .q-num{
+    flex:0 0 auto;
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:30px;height:30px;padding:0 8px;
+    border-radius:8px;
+    background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    color:#fff;font-weight:700;font-size:.8rem;
+    box-shadow:0 2px 6px rgba(37,99,235,.3);
+  }
+  .q-title{
+    font-size:clamp(1rem,3.2vw,1.12rem);
+    font-weight:700;color:var(--text);
+    margin:0;letter-spacing:-.01em;line-height:1.35;
+  }
+  .scenario{
+    margin:10px 0 16px;
+    padding:12px 14px;
+    background:#F8FAFC;
+    border-left:3px solid var(--primary);
+    border-radius:6px;
+    font-size:clamp(.9rem,2.8vw,.98rem);
+    color:#334155;
+  }
+  .scenario .label{
+    display:block;font-weight:700;color:var(--primary-dark);
+    font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;
+    margin-bottom:4px;
+  }
+
+  .options{display:grid;gap:10px}
+  .option{
+    display:flex;align-items:center;gap:12px;
+    padding:13px 15px;
+    background:var(--card);
+    border:1.5px solid var(--border);
+    border-radius:10px;
+    cursor:pointer;
+    transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,transform .05s ease;
+    user-select:none;
+  }
+  .option:hover{border-color:#CBD5E1;background:#FCFCFD}
+  .option:active{transform:translateY(1px)}
+  .option:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .option-letter{
+    flex:0 0 auto;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:30px;height:30px;border-radius:50%;
+    background:#F1F5F9;color:var(--muted);
+    font-weight:700;font-size:.85rem;
+    border:1.5px solid #E2E8F0;
+    transition:all .15s ease;
+  }
+  .option-text{font-size:clamp(.9rem,2.8vw,.98rem);color:var(--text)}
+  .option.selected{
+    border-color:var(--primary);
+    background:var(--primary-soft);
+    box-shadow:0 0 0 3px rgba(37,99,235,.12);
+  }
+  .option.selected .option-letter{
+    background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    color:#fff;border-color:transparent;
+  }
+
+  /* ===== Bloco de finalização ===== */
+  .finish-block{
+    margin-top:8px;
+    padding:24px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    text-align:center;
+  }
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:14px 26px;
+    border:none;border-radius:10px;
+    font-family:inherit;font-weight:700;font-size:1rem;
+    cursor:pointer;
+    transition:transform .05s ease,box-shadow .2s ease,background .2s ease,opacity .2s ease;
+    text-decoration:none;
+  }
+  .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    color:#fff;
+    box-shadow:0 6px 18px rgba(37,99,235,.35);
+  }
+  .btn-primary:hover{box-shadow:0 8px 22px rgba(37,99,235,.45)}
+  .btn-primary:active{transform:translateY(1px)}
+  .btn-primary:disabled{
+    background:#CBD5E1;color:#fff;cursor:not-allowed;box-shadow:none;opacity:.85;
+  }
+  .btn-secondary{
+    background:#fff;color:var(--primary-dark);
+    border:1.5px solid var(--primary);
+  }
+  .btn-secondary:hover{background:var(--primary-soft)}
+
+  .warning{
+    margin:14px auto 0;max-width:560px;
+    padding:12px 16px;
+    background:var(--amber-bg);
+    border:1px solid var(--amber-border);
+    border-radius:10px;
+    color:#92400E;font-size:.9rem;font-weight:600;
+    display:none;text-align:left;
+  }
+  .warning.show{display:block}
+  .warning .missed{
+    margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;
+  }
+  .warning .missed span{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:26px;height:26px;padding:0 6px;
+    border-radius:6px;background:#fff;border:1px solid var(--amber-border);
+    color:var(--amber);font-weight:700;font-size:.8rem;
+  }
+
+  /* ===== Resultado ===== */
+  #results{scroll-margin-top:90px}
+  .score-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow-lg);
+    padding:clamp(22px,5vw,34px);
+    text-align:center;
+    margin-bottom:22px;
+  }
+  .score-headline{
+    font-size:clamp(1.6rem,6vw,2.3rem);
+    font-weight:800;letter-spacing:-.02em;margin:.2em 0;
+  }
+  .score-percent{
+    display:inline-block;
+    font-size:clamp(1rem,3.5vw,1.25rem);
+    font-weight:700;
+    color:var(--primary-dark);
+    background:var(--primary-soft);
+    border:1px solid #DBEAFE;
+    padding:6px 16px;border-radius:999px;
+    margin-bottom:14px;
+  }
+  .score-message{
+    max-width:55ch;margin:8px auto 0;
+    color:var(--muted);font-size:clamp(.92rem,2.8vw,1.02rem);
+  }
+
+  .gabarito-title{
+    font-size:clamp(1.15rem,4vw,1.4rem);
+    font-weight:700;margin:0 0 6px;letter-spacing:-.01em;
+    color:var(--text);
+  }
+  .gabarito-sub{color:var(--muted);margin:0 0 18px;font-size:.9rem}
+
+  .answer-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:clamp(16px,4vw,22px);
+    margin-bottom:16px;
+    border-left:4px solid var(--muted-2);
+  }
+  .answer-card.correct{border-left-color:var(--green);background:linear-gradient(0deg,rgba(240,253,244,.5),rgba(255,255,255,1))}
+  .answer-card.wrong{border-left-color:var(--red);background:linear-gradient(0deg,rgba(254,242,242,.5),rgba(255,255,255,1))}
+
+  .answer-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 11px;border-radius:999px;
+    font-size:.78rem;font-weight:700;
+  }
+  .badge.correct{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)}
+  .badge.wrong{background:var(--red-bg);border:1px solid var(--red-border);color:var(--red)}
+  .badge.neutral{background:#F1F5F9;border:1px solid #E2E8F0;color:var(--muted)}
+  .answer-title{
+    font-weight:700;font-size:clamp(.95rem,3vw,1.05rem);
+    color:var(--text);margin:0;flex:1;min-width:200px;
+  }
+
+  .answer-meta{display:grid;gap:8px;margin:8px 0 12px}
+  .meta-row{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;
+    font-size:.9rem;
+  }
+  .meta-label{
+    flex:0 0 auto;font-weight:700;color:var(--muted);
+    min-width:130px;
+  }
+  .meta-value{color:var(--text);font-weight:500}
+  .meta-value.right{color:var(--green);font-weight:700}
+  .meta-value.wrong{color:var(--red);font-weight:700}
+
+  .explanation{
+    margin-top:8px;padding:12px 14px;
+    background:#F8FAFC;border-radius:8px;
+    border:1px solid #E2E8F0;
+    font-size:.9rem;color:#334155;
+  }
+  .explanation .label{
+    display:block;font-weight:700;color:var(--primary-dark);
+    font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;
+    margin-bottom:4px;
+  }
+  .explanation strong{color:var(--text)}
+
+  .retry-wrap{
+    margin-top:6px;text-align:center;
+    padding:8px 0 4px;
+  }
+
+  /* ===== Util ===== */
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+  .hidden{display:none !important}
+
+  footer{
+    max-width:880px;margin:0 auto;padding:10px 20px 40px;
+    color:var(--muted-2);font-size:.78rem;text-align:center;
+  }
+
+  /* ===== Responsivo ===== */
+  @media (max-width:640px){
+    .header-inner{padding:10px 14px;gap:8px}
+    .brand{font-size:.82rem}
+    .progress-track{max-width:120px}
+    .progress-label{font-size:.74rem}
+    .meta-label{min-width:110px;font-size:.82rem}
+    .scenario{padding:11px 12px}
+    .option{padding:11px 12px;gap:10px}
+    .option-letter{width:28px;height:28px;font-size:.8rem}
+    main{padding:20px 14px 48px}
+    .finish-block{padding:18px 14px}
+  }
+  @media (max-width:380px){
+    .progress-wrap{justify-content:space-between}
+    .brand span:not(.brand-badge){display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-badge">MCP</span>
+      <span>Desafio MCP</span>
+    </div>
+    <div class="progress-wrap" role="status" aria-live="polite">
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <span class="progress-label">Progresso: <strong id="progressCount">0 de 5</strong> respondidas</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ===== Introdução ===== -->
+  <section class="intro" id="intro">
+    <h1>Desafio MCP: Qual MCP Resolve?</h1>
+    <p class="subtitle">
+      Quebra-gelo para a aula de <strong>Inteligência Artificial Generativa Aplicada ao Desenvolvimento</strong>.
+      Você está montando um <strong>Copiloto Corporativo com IA</strong> dentro do VS Code e, em cada cenário
+      abaixo, precisa escolher qual servidor <strong>Model Context Protocol (MCP)</strong> ou boa prática resolve o problema.
+      Marque as 5 alternativas e descubra seu desempenho no final — sem pistas durante o caminho!
+    </p>
+    <div class="context-chips">
+      <span class="chip">Model Context Protocol</span>
+      <span class="chip alt">VS Code + mcp.json</span>
+      <span class="chip alt2">Copiloto Corporativo</span>
+    </div>
+    <div class="rules">
+      <strong>Como jogar:</strong> selecione uma alternativa (A, B, C ou D) em cada questão.
+      Durante o preenchimento não há indicação de acerto ou erro — apenas destaque neutro da opção escolhida.
+      Ao responder todas as 5, o botão <strong>Finalizar e Ver Meu Resultado</strong> libera o gabarito comentado.
+    </div>
+  </section>
+
+  <!-- ===== Container das questões (preenchido por JS) ===== -->
+  <section id="questions" aria-label="Questões do desafio"></section>
+
+  <!-- ===== Bloco de finalização ===== -->
+  <section class="finish-block" id="finishBlock" aria-label="Finalização do desafio">
+    <button type="button" class="btn btn-primary" id="finishBtn">
+      Finalizar e Ver Meu Resultado
+    </button>
+    <div class="warning" id="warning" role="alert">
+      <div>⚠️ Você ainda não respondeu todas as questões. Falta marcar uma alternativa em:</div>
+      <div class="missed" id="missedList"></div>
+    </div>
+  </section>
+
+  <!-- ===== Resultado (oculto até finalizar) ===== -->
+  <section id="results" class="hidden" aria-label="Resultado final e gabarito comentado"></section>
+</main>
+
+<footer>
+  Material didático • Disciplina de IA Generativa Aplicada ao Desenvolvimento • Uso em sala de aula.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ===== Base de dados das 5 questões =====
+  const QUESTIONS = [
+    {
+      id:1,
+      title:"Questão 1 — Memória entre sessões no VS Code",
+      scenario:"Toda vez que você fecha o chat do VS Code e abre uma nova sessão no dia seguinte, o agente esquece os padrões de nomenclatura, portas e regras arquiteturais da API do seu Copiloto Corporativo. Qual solução resolve esse problema?",
+      options:[
+        {letter:"A", text:"Instalar uma extensão de tema escuro no VS Code."},
+        {letter:"B", text:"Configurar o Memory MCP para armazenar e recuperar entidades e regras do projeto de forma persistente entre sessões."},
+        {letter:"C", text:"Aumentar o tamanho da fonte no terminal integrado."},
+        {letter:"D", text:"Criar vários arquivos README.md duplicados na raiz do computador."}
+      ],
+      correct:"B",
+      explanation:"O <strong>Memory MCP</strong> oferece memória persistente estruturada ao agente, permitindo salvar decisões e regras do projeto e recuperá-las em novas sessões sem precisar repetir todo o contexto no prompt."
+    },
+    {
+      id:2,
+      title:"Questão 2 — Leitura de documentos locais da empresa",
+      scenario:"Sua equipe organizou 15 manuais internos, políticas de RH e procedimentos operacionais em arquivos Markdown e texto dentro da pasta /base-conhecimento do projeto. Você quer que o agente consulte esses arquivos diretamente sem precisar copiar e colar cada texto no chat. Qual MCP é o mais indicado?",
+      options:[
+        {letter:"A", text:"Filesystem MCP, configurado com permissão restrita apenas à pasta da base de conhecimento do projeto."},
+        {letter:"B", text:"Um servidor SMTP de envio de e-mails em massa."},
+        {letter:"C", text:"Um driver de placa de vídeo dedicado."},
+        {letter:"D", text:"O arquivo .gitignore do repositório."}
+      ],
+      correct:"A",
+      explanation:"O <strong>Filesystem MCP</strong> permite que o agente leia e navegue por arquivos locais de forma controlada, desde que o acesso seja restrito apenas aos diretórios autorizados do projeto."
+    },
+    {
+      id:3,
+      title:"Questão 3 — Padronização de integrações (\"Tomada Universal\")",
+      scenario:"Em vez de programar um conector proprietário e diferente para cada modelo de IA acessar sua API de tarefas ou planilha de chamados no Google Sheets, você adota o Model Context Protocol (MCP). Qual é a principal vantagem arquitetural dessa escolha?",
+      options:[
+        {letter:"A", text:"Eliminar a necessidade de testar rotas ou validar dados no back-end."},
+        {letter:"B", text:"Substituir completamente o uso de Git e GitHub no versionamento."},
+        {letter:"C", text:"Funcionar como uma 'tomada universal': você expõe dados e ferramentas uma única vez em um servidor MCP padronizado e qualquer cliente/modelo compatível consegue utilizá-los."},
+        {letter:"D", text:"Garantir que o código nunca terá erros de sintaxe ou CORS."}
+      ],
+      correct:"C",
+      explanation:"O MCP padroniza a comunicação entre clientes/modelos de IA (Hosts) e fontes de dados ou ferramentas (Servidores MCP), evitando integrações sob medida (N × M) para cada ferramenta."
+    },
+    {
+      id:4,
+      title:"Questão 4 — Boas práticas e gerenciamento de MCPs no VS Code",
+      scenario:"Um desenvolvedor resolveu instalar e ativar 14 servidores MCP diferentes ao mesmo tempo no arquivo mcp.json do VS Code, muitos deles com funções repetidas. Qual problema prático essa atitude costuma gerar?",
+      options:[
+        {letter:"A", text:"O VS Code apaga automaticamente o repositório no GitHub."},
+        {letter:"B", text:"Conflito entre ferramentas semelhantes, aumento de ruído no contexto e perda de precisão do agente na hora de escolher qual ferramenta acionar."},
+        {letter:"C", text:"O Node.js deixa de reconhecer o comando node -v."},
+        {letter:"D", text:"A aplicação passa a rodar exclusivamente sem internet."}
+      ],
+      correct:"B",
+      explanation:"Gerenciar os MCPs com critério é fundamental: excesso de servidores redundantes gera conflitos de ferramentas e degrada a qualidade de decisão do agente."
+    },
+    {
+      id:5,
+      title:"Questão 5 — Segurança e Governança com mcp.json",
+      scenario:"Ao configurar o arquivo .vscode/mcp.json para conectar um MCP a uma API externa ou planilha corporativa antes de subir o projeto para um repositório público no GitHub, qual cuidado de segurança e governança é obrigatório?",
+      options:[
+        {letter:"A", text:"Colocar a senha e a chave de API em texto puro dentro do README.md para facilitar a correção."},
+        {letter:"B", text:"Desativar toda validação de entrada no servidor Express."},
+        {letter:"C", text:"Nunca commitar chaves de API, tokens ou credenciais reais no mcp.json público, utilizando variáveis de ambiente/arquivos ignorados no .gitignore e dados fictícios/controlados."},
+        {letter:"D", text:"Compartilhar a pasta raiz inteira do sistema operacional (C:\\ ou /) no Filesystem MCP."}
+      ],
+      correct:"C",
+      explanation:"Por boas práticas de segurança e governança (alinhadas ao OWASP para LLMs), credenciais nunca devem ser expostas em repositórios e o acesso a arquivos deve seguir o princípio do menor privilégio."
+    }
+  ];
+
+  // ===== Estado =====
+  const answers = {}; // {questionId: "A"|"B"|"C"|"D"}
+
+  // ===== Render das questões =====
+  const questionsContainer = document.getElementById("questions");
+
+  function renderQuestions(){
+    QUESTIONS.forEach((q, idx)=>{
+      const card = document.createElement("article");
+      card.className = "question";
+      card.id = "q"+q.id;
+      card.setAttribute("data-qid", q.id);
+
+      const header = document.createElement("div");
+      header.className = "q-header";
+      header.innerHTML =
+        '<span class="q-num" aria-hidden="true">Q'+(idx+1)+'</span>'+
+        '<h2 class="q-title">'+q.title+'</h2>';
+
+      const scenario = document.createElement("div");
+      scenario.className = "scenario";
+      scenario.innerHTML = '<span class="label">Cenário</span>'+q.scenario;
+
+      const options = document.createElement("div");
+      options.className = "options";
+      options.setAttribute("role","radiogroup");
+      options.setAttribute("aria-label","Alternativas da "+q.title);
+
+      q.options.forEach(opt=>{
+        const btn = document.createElement("div");
+        btn.className = "option";
+        btn.setAttribute("role","radio");
+        btn.setAttribute("tabindex","0");
+        btn.setAttribute("aria-checked","false");
+        btn.setAttribute("data-qid", q.id);
+        btn.setAttribute("data-letter", opt.letter);
+        btn.innerHTML =
+          '<span class="option-letter" aria-hidden="true">'+opt.letter+'</span>'+
+          '<span class="option-text">'+opt.text+'</span>';
+
+        btn.addEventListener("click", ()=>selectOption(q.id, opt.letter, btn, options));
+        btn.addEventListener("keydown", (e)=>{
+          if(e.key==="Enter" || e.key===" "){
+            e.preventDefault();
+            selectOption(q.id, opt.letter, btn, options);
+          } else if(e.key==="ArrowDown" || e.key==="ArrowRight"){
+            e.preventDefault();
+            const sibs = Array.from(options.querySelectorAll(".option"));
+            const i = sibs.indexOf(btn);
+            if(i < sibs.length-1) sibs[i+1].focus();
+          } else if(e.key==="ArrowUp" || e.key==="ArrowLeft"){
+            e.preventDefault();
+            const sibs = Array.from(options.querySelectorAll(".option"));
+            const i = sibs.indexOf(btn);
+            if(i > 0) sibs[i-1].focus();
+          }
+        });
+
+        options.appendChild(btn);
+      });
+
+      card.appendChild(header);
+      card.appendChild(scenario);
+      card.appendChild(options);
+      questionsContainer.appendChild(card);
+    });
+  }
+
+  function selectOption(qid, letter, btnEl, optionsRoot){
+    answers[qid] = letter;
+    optionsRoot.querySelectorAll(".option").forEach(o=>{
+      const sel = (o===btnEl);
+      o.classList.toggle("selected", sel);
+      o.setAttribute("aria-checked", sel ? "true" : "false");
+    });
+    updateProgress();
+    updateFinish();
+  }
+
+  // ===== Barra de progresso =====
+  const progressFill = document.getElementById("progressFill");
+  const progressCount = document.getElementById("progressCount");
+  function updateProgress(){
+    const answered = Object.keys(answers).length;
+    const pct = (answered/QUESTIONS.length)*100;
+    progressFill.style.width = pct + "%";
+    progressCount.textContent = answered + " de " + QUESTIONS.length;
+  }
+
+  // ===== Botão finalizar + aviso de pendências =====
+  const finishBtn = document.getElementById("finishBtn");
+  const warning = document.getElementById("warning");
+  const missedList = document.getElementById("missedList");
+
+  function updateFinish(){
+    const answered = Object.keys(answers).length;
+    // O botão permanece sempre clicável: se faltar alguma questão,
+    // o clique exibe o aviso destacando as pendentes (regra do requisito).
+    if(answered === QUESTIONS.length){
+      warning.classList.remove("show");
+    }
+  }
+
+  finishBtn.addEventListener("click", ()=>{
+    const missing = QUESTIONS.filter(q=>!answers[q.id]);
+    if(missing.length>0){
+      missedList.innerHTML = missing.map(q=>
+        '<span>Q'+q.id+'</span>'
+      ).join("");
+      warning.classList.add("show");
+      // rola até a primeira questão pendente
+      document.getElementById("q"+missing[0].id).scrollIntoView({behavior:"smooth", block:"center"});
+      return;
+    }
+    warning.classList.remove("show");
+    showResults();
+  });
+
+  // ===== Resultado =====
+  const resultsSection = document.getElementById("results");
+
+  function performanceMessage(score, total){
+    const pct = Math.round((score/total)*100);
+    if(pct===100) return "Desempenho impecável! Você domina os conceitos de MCP e está pronto para arquitetar o Copiloto Corporativo com segurança.";
+    if(pct>=80) return "Excelente! Você tem uma base sólida sobre MCP. Vale apenas revisar os pontos que ainda escaparam.";
+    if(pct>=60) return "Bom trabalho! Você entende o essencial, mas alguns conceitos ainda merecem atenção antes de usar em produção.";
+    if(pct>=40) return "Atenção: vale revisar os fundamentos de MCP e as boas práticas de gestão e segurança antes de prosseguir.";
+    return "Vamos revisar juntos os fundamentos de MCP na próxima parte da aula — este desafio é exatamente o ponto de partida para isso.";
+  }
+
+  function showResults(){
+    let score = 0;
+    QUESTIONS.forEach(q=>{ if(answers[q.id]===q.correct) score++; });
+    const pct = Math.round((score/QUESTIONS.length)*100);
+
+    let html =
+      '<div class="score-card">'+
+        '<div class="score-percent">'+pct+'% de aproveitamento</div>'+
+        '<div class="score-headline">'+score+' de '+QUESTIONS.length+' pontos</div>'+
+        '<p class="score-message">'+performanceMessage(score, QUESTIONS.length)+'</p>'+
+      '</div>'+
+      '<h2 class="gabarito-title">Gabarito Comentado</h2>'+
+      '<p class="gabarito-sub">Confira, questão por questão, o que você marcou, a resposta correta e a explicação didática.</p>';
+
+    QUESTIONS.forEach((q, idx)=>{
+      const marked = answers[q.id];
+      const isCorrect = (marked===q.correct);
+      if(isCorrect) score; // já contado
+
+      const markedOpt = q.options.find(o=>o.letter===marked);
+      const correctOpt = q.options.find(o=>o.letter===q.correct);
+
+      html +=
+        '<div class="answer-card '+(isCorrect?"correct":"wrong")+'">'+
+          '<div class="answer-top">'+
+            '<span class="badge '+(isCorrect?"correct":"wrong")+'">'+
+              (isCorrect?"✓ Acertou (+1 pt)":"✗ Errou (0 pt)")+
+            '</span>'+
+            '<h3 class="answer-title">'+q.title+'</h3>'+
+          '</div>'+
+          '<div class="answer-meta">'+
+            '<div class="meta-row">'+
+              '<span class="meta-label">Sua resposta:</span>'+
+              '<span class="meta-value '+(isCorrect?"right":"wrong")+'">'+marked+' — '+markedOpt.text+'</span>'+
+            '</div>'+
+            (!isCorrect ?
+              '<div class="meta-row">'+
+                '<span class="meta-label">Resposta correta:</span>'+
+                '<span class="meta-value right">'+q.correct+' — '+correctOpt.text+'</span>'+
+              '</div>'
+              : '')+
+          '</div>'+
+          '<div class="explanation">'+
+            '<span class="label">'+(isCorrect?"Por que está certo":"Por que a correta é esta")+'</span>'+
+            q.explanation+
+          '</div>'+
+        '</div>';
+    });
+
+    html +=
+      '<div class="retry-wrap">'+
+        '<button type="button" class="btn btn-secondary" id="retryBtn">↻ Refazer Desafio</button>'+
+      '</div>';
+
+    resultsSection.innerHTML = html;
+    resultsSection.classList.remove("hidden");
+
+    // esconde o bloco de finalização durante o resultado
+    document.getElementById("finishBlock").classList.add("hidden");
+
+    // rolagem suave até o resultado
+    setTimeout(()=>{
+      resultsSection.scrollIntoView({behavior:"smooth", block:"start"});
+    }, 50);
+
+    document.getElementById("retryBtn").addEventListener("click", resetQuiz);
+  }
+
+  function resetQuiz(){
+    // limpa estado
+    for(const k in answers) delete answers[k];
+    // limpa seleção visual
+    document.querySelectorAll(".option.selected").forEach(o=>{
+      o.classList.remove("selected");
+      o.setAttribute("aria-checked","false");
+    });
+    // esconde resultados e aviso
+    resultsSection.classList.add("hidden");
+    resultsSection.innerHTML = "";
+    warning.classList.remove("show");
+    // reexibe bloco de finalização
+    document.getElementById("finishBlock").classList.remove("hidden");
+    // atualiza UI
+    updateProgress();
+    updateFinish();
+    // volta ao topo
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  // ===== Init =====
+  renderQuestions();
+  updateProgress();
+  updateFinish();
+})();
+</script>
+</body>
+</html>
